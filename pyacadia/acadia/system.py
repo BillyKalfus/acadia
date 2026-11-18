@@ -3495,32 +3495,34 @@ class Acadia:
     def _bus_latency(self, port: str) -> int:
         """
         Get the latency for a port on the sequencer's bus, taking into account
-        any pipelining configured in the firmware.
+        any pipelining configured in the firmware. This is the number of clock transitions 
+        (NOT cycles) between the sequencer presenting an address on its bus address 
+        signals and the data being available at the bus data input. 
 
-        :param port: Bus port name. Must either be a key in the 
-            ``SEQUENCER_BUS``  section of the firmware configuration, or
-            ``cache``\.
+        :param port: Bus port name. Must be the name of a master port on the sequencer bus decoder.
         :type port: str
         """
 
         if port not in self._firmware.sequencer_bus_decoder:
             raise ValueError(f"Unrecognized bus port {port}")
 
-        # One cycle to load the bus registers in the sequencer
+        # Initial latency of 1 because the bus address port is registered
+        # That is, a completely combinational block connected to the bus port 
+        # will drive MISO in the cycle after an instruction writing to the 
+        # bus address register
         latency = 1
 
         # One cycle if the bus decoder itself has a pipelined MISO
         if self._firmware["sequencer_bus"]["decoder_pipeline_miso"]:
             latency += 1
         
-        if "datamover_controller" in port:
-            # Datamover controllers have a read latency of 1 because its MISO is driven
-            # in a synchronous process, in addition to any bus pipelining
-            latency += 1
-        elif port == "cache":
-            # One additional cycle minimum because the memory has a read latency of 1
-            # even before any pipelining because it's a synchronous memory
-            latency += 1
+        # Bus devices generally have their MISO driven in a synchronous process,
+        # so this creates an effective read latency of 1
+        # TODO: are there any that don't?
+        latency += 1
+
+        if port == "cache":
+            # Add latency to compensate for any additional pipelining on the cache port
             latency += self._firmware["sequencer_cache_memory"]["bus_port_input_pipeline"]
             latency += self._firmware["sequencer_cache_memory"]["bus_port_output_pipeline"]
 

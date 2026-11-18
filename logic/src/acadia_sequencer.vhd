@@ -144,7 +144,7 @@ architecture rtl of acadia_sequencer is
     -- Conditionality testing signals
     signal mask              : std_logic_vector(WORD_SIZE-1 downto 0);
     signal src2_preinverted  : std_logic_vector(WORD_SIZE-1 downto 0);
-    signal src2_masked          : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal src2_masked       : std_logic_vector(WORD_SIZE-1 downto 0);
     signal cond_satisfied    : std_logic;
     
     -- Instruction control signals
@@ -208,6 +208,23 @@ architecture rtl of acadia_sequencer is
     -- DSP cascade
     signal dsp_pcout         : dsp_array(0 to NUM_DSP-1);
     signal dsp_pcin          : dsp_array(0 to NUM_DSP-1);
+    
+    -- copies of some signals for access from testbenches using hierarchical names 
+    -- (needed for VHDL array types in a Verilog testbench)
+    signal r0              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r1              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r2              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r3              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r4              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r5              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r6              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal r7              : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal dsp0_ab_direct  : std_logic_vector(47 downto 0);
+    signal dsp0_c_direct   : std_logic_vector(47 downto 0);
+    signal dsp0_cfg_direct : std_logic_vector(WORD_SIZE-1 downto 0);
+    signal dsp0_p          : std_logic_vector(47 downto 0);
+    signal dsp0_p_reg      : std_logic_vector(WORD_SIZE-1 downto 0);
+    
 begin
                 
     -- Assign instruction subfields
@@ -342,7 +359,7 @@ begin
             
     -- Make general-purpose registers
     reg_proc: process(clk) begin
-        if(rising_edge(clk)) then        
+        if(rising_edge(clk)) then 
             if(instr_dest1_maj = DEST_REG and dest1_en = '1') then
                 r(to_integer(unsigned(instr_dest1_min))) <= src1;
             elsif(instr_dest2_maj = DEST_REG and dest2_en = '1') then
@@ -357,6 +374,8 @@ begin
             if(nrst = '0') then
                 bus_wr_reg   <= '0';
                 bus_en_reg   <= '0';
+                bus_data_reg <= (others => '0');
+                bus_addr_reg <= (others => '0');
             else
                 -- The bus gets enabled anytime we write to the address register
                 if(instr_dest1_maj = DEST_BUS_ADDR and dest1_en = '1') then
@@ -395,7 +414,9 @@ begin
     -- Process for conditional operation mask register
     mask_proc: process(clk) begin
         if(rising_edge(clk)) then
-            if(instr_dest1_maj = DEST_MASK and dest1_en = '1') then
+            if(nrst = '0') then
+                mask <= (others => '0');
+            elsif(instr_dest1_maj = DEST_MASK and dest1_en = '1') then
                 mask <= src1;
             elsif(instr_dest2_maj = DEST_MASK and dest2_en = '1') then
                 mask <= src2;
@@ -441,7 +462,9 @@ begin
     -- Control pushing to the stack
     stack_in_proc: process(clk) begin
         if rising_edge(clk) then
-            if(instr_dest1_maj = DEST_STACK and dest1_en = '1') then
+            if(nrst = '0') then
+                stack_in <= (others => '0');
+            elsif(instr_dest1_maj = DEST_STACK and dest1_en = '1') then
                 stack_in <= src1;
             elsif(instr_dest2_maj = DEST_STACK and dest2_en = '1') then
                 stack_in <= src2;
@@ -485,7 +508,9 @@ begin
     dsp_cfg_reg_proc: process(clk) begin
         if rising_edge(clk) then
             dsp_cfg_reg_loop: for i in 0 to NUM_DSP-1 loop
-                if(instr_dest1_maj = DEST_DSP_CFG and dest1_en = '1' and to_integer(unsigned(instr_dest1_min)) = i) then
+                if(nrst = '0') then
+                    dsp_cfg_reg(i) <= (others => '0');
+                elsif(instr_dest1_maj = DEST_DSP_CFG and dest1_en = '1' and to_integer(unsigned(instr_dest1_min)) = i) then
                     dsp_cfg_reg(i) <= src1;
                 elsif(instr_dest2_maj = DEST_DSP_CFG and dest2_en = '1' and to_integer(unsigned(instr_dest2_min)) = i) then
                     dsp_cfg_reg(i) <= src2;
@@ -508,7 +533,9 @@ begin
     -- Pipeline the AB inputs
     dsp_ab_reg_proc: process(clk) begin
         if rising_edge(clk) then
-            if(instr_dest1_maj = DEST_DSP_AB and dest1_en = '1') then
+            if(nrst = '0') then
+                dsp_ab_reg <= (others => (others => '0'));
+            elsif(instr_dest1_maj = DEST_DSP_AB and dest1_en = '1') then
                 dsp_ab_reg(to_integer(unsigned(instr_dest1_min)))(31 downto 0)  <= src1;
                 dsp_ab_reg(to_integer(unsigned(instr_dest1_min)))(47 downto 32) <= (others => src1(31));
             elsif(instr_dest2_maj = DEST_DSP_AB and dest2_en = '1') then
@@ -521,7 +548,9 @@ begin
     -- Pipeline the C input
     dsp_c_reg_proc: process(clk) begin
         if rising_edge(clk) then
-            if(instr_dest1_maj = DEST_DSP_C and dest1_en = '1') then
+            if(nrst = '0') then
+                dsp_c_reg <= (others => (others => '0'));
+            elsif(instr_dest1_maj = DEST_DSP_C and dest1_en = '1') then
                 dsp_c_reg(to_integer(unsigned(instr_dest1_min)))(31 downto 0)  <= src1;
                 dsp_c_reg(to_integer(unsigned(instr_dest1_min)))(47 downto 32) <= (others => src1(31));
             elsif(instr_dest2_maj = DEST_DSP_C and dest2_en = '1') then
@@ -700,5 +729,20 @@ begin
                 RSTP           => dsp_rstp_direct(i)     -- 1-bit input: Reset for PREG
             );
     end generate dsp_gen;
+    
+    -- Alias some signals for testbench access
+    r0 <= r(0);
+    r1 <= r(1);
+    r2 <= r(2);
+    r3 <= r(3);
+    r4 <= r(4);
+    r5 <= r(5);
+    r6 <= r(6);
+    r7 <= r(7);
+    dsp0_ab_direct  <= dsp_ab_direct(0);
+    dsp0_c_direct   <= dsp_c_direct(0);
+    dsp0_cfg_direct <= dsp_cfg_direct(0);
+    dsp0_p          <= dsp_p(0);
+    dsp0_p_reg      <= dsp_p_reg(0);
 
 end rtl;

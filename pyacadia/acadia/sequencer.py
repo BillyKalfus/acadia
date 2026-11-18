@@ -558,26 +558,39 @@ class Sequencer(Processor):
                                     dsp_dct, 
                                     allocation_limit=Sequencer.NUM_DSP)
      
-    def bus_read(self, address=None, latency=0, **kwargs):
+    def bus_read(self, 
+                address: Union[int, Symbol, Operation] = None, 
+                latency: int = 0, 
+                **kwargs):
         """
         Reads a value from the bus. If no address is provided, the value from
         the input port at the time of invocation is returned.
 
+        Because different bus devices have different latencies associated with them,
+        the latency for a particular read operation may be provided so that NOPs
+        will be added automatically in between.
+
         :param address: Bus address to read
         :type address: int, optional
-        :param latency: Additional latency cycles to add after addressing the 
-        bus
+        :param latency: Number of clock transitions (NOT cycles) between when the 
+            address is presented to the bus and when the data is available on the 
+            bus MISO signals. The number of NOPs added between writing the bus
+            address register and reading the result from the bus data input is equal
+            to one less than this value.
         
         """
         if address is not None:
             self.store(src=address, dest=Destination(Destination.Major.BUS_ADDR))
         
-        for i in range(latency):
+        for i in range(latency-1):
             self.nop(**kwargs)
 
         return Source(Source.Major.BUS_DATA)
     
-    def bus_write(self, address, data, **kwargs):
+    def bus_write(self, 
+                address: Union[int, Symbol, Operation], 
+                data: Union[int, Symbol, Operation], 
+                **kwargs):
         """
         Writes a value to the bus.
         """
