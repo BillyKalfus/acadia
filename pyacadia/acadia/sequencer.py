@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from contextlib import contextmanager
 
 from .dsp_modes import DSPMode, generate_dsp_modes
-from .compiler import ManagedResource, Symbol, Operation, Processor, Operable, ProcessorInstruction
+from .symbolics import ManagedResource, Symbol, Operation, Processor, Operable, ProcessorInstruction
 
 logger = logging.getLogger("acadia")
 

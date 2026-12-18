@@ -1,6 +1,10 @@
 # Set false paths through some asynchronous physical ports
 set_false_path -through [get_ports DACIO*]
 set_false_path -through [get_ports ADCIO*]
+set_false_path -through [get_pins acadia_bd_i/acadia_pinmux_inst/inst/dma_flags*]
+set_false_path -through [get_pins acadia_bd_i/acadia_pinmux_inst/inst/sequencer_gpio_i*]
+set_false_path -through [get_pins acadia_bd_i/acadia_pinmux_inst/inst/sequencer_gpio_t*]
+set_false_path -through [get_pins acadia_bd_i/acadia_pinmux_inst/inst/sequencer_gpio_o*]
 
 # Pins for SPI Mux
 set_property PACKAGE_PIN G10      [get_ports "CLK104_SPI_sel[0]"] ;

@@ -324,10 +324,114 @@ In Acadia the logic clock and the tile interface width are taken to be fixed, bu
 
 \subsubsection{Decimation}
 
-\subsection{Clock Distribution}
+\subsection{Clocking and reference distribution}
 
-\subsection{External Memory}
+Acadia is designed to run at a logic clock frequency of 200 MHz. This can, in principle, be increased; Acadia has been previously tested at up to 300 MHz. However, the lower clock frequency allows a more granular choice of DAC sampling rate due to the variety of interpolation factors available; this ends up being very advantageous for quantum device experiments where the design tolerance can be significant enough to require moving a Nyquist zone boundary. Furthermore, additional pipelining becomes necessary throughout the system in order to meet timing; this ends up increasing the latency beyond what it would be with a lower clock rate (and therefore, longer allowable critical path). 
 
-\section{Processing Subsystem (PS)}
+\subsection{Physical interface multiplexing (Pinmux)}
+
+Acadia provides a set of digital peripherals including serial ports, I2C buses, GPIO, and more. Each peripheral has a set of interface signals, and each signal is (in general) bidirectional. The hardware that Acadia runs on will have a set of physical pins backed by bidirectional buffers; the job of the pinmux module is to allow a physical pin to be controlled by a peripheral. The peripheral controls whether the pin is an input or output and may be changed on-the-fly; this enables bidirectional protocols like I2C. 
+
+Every pin has its own DMA flag multiplexer. When the pin is configured for the ``DMA'' function, that pin's DMA multiplexer determines which DMA's flag is routed to the pin.
+
+Configuring the pinmux involves two steps:
+
+\begin{enumerate}
+  \item Assign the physical pin output buffer value and tri-state control to a peripheral's output. Every physical pin has register space that allows one to program its function using a function ID; the values written to the registers indicate how each physical pin will be controlled. The mapping values are listed in Table \ref{tab_pin_output_source}; note that each physical pin has a limited set of peripherals that may control it, yielding a unique mapping for each pin. Multiple physical pins can be controlled by one peripheral without conflict by writing corresponding configuration values for multiple pins. 
+
+  \item Assign a peripheral's inputs to physical pins' input buffers. In general, every peripheral has a set of input signals, and each input signal can be driven by a some of the physical pins' input buffers. The mapping values for UART, SPI, and I2C peripherals are listed in Table \ref{tab_peripheral_input_source} and the mapping values for sequencer GPIO and PS GPIO signals are listed in Table \ref{tab_gpio_input_source}. Note that the signals for the UART, SPI, and I2C peripherals may be driven by any of the physical pins, whereas each of the sequencer and PS GPIO signals have a more limited set of options\footnote{This choice avoids routing congestion for GPIO signals which are much more interchangeable than peripheral signals. For example, if an external signal is to be routed to a PS GPIO, one can choose any PS GPIO signal without loss of functionality since they are nominally identical. Therefore, as long as every physical pin can get to at least one PS GPIO, the functionality is preserved. Contrast this with a peripheral like a UART where the interface signals (e.g., RX and TX) are NOT interchangeable, so being able to route these to any physical pin is much more essential for maintaining hardware connection flexiblity.}. One physical pin can drive multiple peripheral inputs without conflict by writing corresponding configuration values for multiple peripherals. 
+\end{enumerate}
+
+
+\begin{landscape}
+  
+\begin{table}[h] \label{tab_pin_output_source}
+\centering
+\caption{Pin output control mapping. A dash indicates that the pin is tri-stated.}
+  \begin{tabular}{|p{1.6cm}||p{0.5cm}|p{0.8cm}|p{0.8cm}|p{1.2cm}|p{1.2cm}|p{1.8cm}|p{1.8cm}|p{1.8cm}|p{1cm}|p{0.9cm}|p{0.9cm}|}
+    \hline
+    Pin & F0 & F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8 & F9 & F10\\
+    \hline
+    DACIO[0] & - & out 0 & out 1 & seqio[0] & psio[0] & SPI0\_SCK & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[1] & - & out 0 & out 1 & seqio[1] & psio[1] & SPI0\_MOSI & UART0\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[2] & - & out 0 & out 1 & seqio[2] & psio[2] & SPI0\_MISO & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[3] & - & out 0 & out 1 & seqio[3] & psio[3] & SPI0\_SS0 & UART1\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[4] & - & out 0 & out 1 & seqio[4] & psio[4] & SPI0\_SS1 & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[5] & - & out 0 & out 1 & seqio[5] & psio[5] & SPI0\_SS2 & UART2\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[6] & - & out 0 & out 1 & seqio[6] & psio[6] & - & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[7] & - & out 0 & out 1 & seqio[7] & psio[7] & - & UART3\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[8] & - & out 0 & out 1 & seqio[8] & psio[8] & SPI1\_SCK & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[9] & - & out 0 & out 1 & seqio[9] & psio[9] & SPI1\_MOSI & UART0\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[10] & - & out 0 & out 1 & seqio[10] & psio[10] & SPI1\_MISO & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[11] & - & out 0 & out 1 & seqio[11] & psio[11] & SPI1\_SS0 & UART1\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[12] & - & out 0 & out 1 & seqio[12] & psio[12] & SPI1\_SS1 & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[13] & - & out 0 & out 1 & seqio[13] & psio[13] & SPI1\_SS2 & UART2\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    DACIO[14] & - & out 0 & out 1 & seqio[14] & psio[14] & - & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    DACIO[15] & - & out 0 & out 1 & seqio[15] & psio[15] & - & UART3\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+
+    ADCIO[0] & - & out 0 & out 1 & seqio[16] & psio[16] & SPI0\_SCK & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[1] & - & out 0 & out 1 & seqio[17] & psio[17] & SPI0\_MOSI & UART0\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[2] & - & out 0 & out 1 & seqio[18] & psio[18] & SPI0\_MISO & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[3] & - & out 0 & out 1 & seqio[19] & psio[19] & SPI0\_SS0 & UART1\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[4] & - & out 0 & out 1 & seqio[20] & psio[20] & SPI0\_SS1 & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[5] & - & out 0 & out 1 & seqio[21] & psio[21] & SPI0\_SS2 & UART2\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[6] & - & out 0 & out 1 & seqio[22] & psio[22] & - & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[7] & - & out 0 & out 1 & seqio[23] & psio[23] & - & UART3\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[8] & - & out 0 & out 1 & seqio[24] & psio[24] & SPI1\_SCK & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[9] & - & out 0 & out 1 & seqio[25] & psio[25] & SPI1\_MOSI & UART0\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[10] & - & out 0 & out 1 & seqio[26] & psio[26] & SPI1\_MISO & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[11] & - & out 0 & out 1 & seqio[27] & psio[27] & SPI1\_SS0 & UART1\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[12] & - & out 0 & out 1 & seqio[28] & psio[28] & SPI1\_SS1 & - & I2C0\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[13] & - & out 0 & out 1 & seqio[29] & psio[29] & SPI1\_SS2 & UART2\_TX & I2C0\_SCL & DMA & rsvd. & rsvd. \\
+    ADCIO[14] & - & out 0 & out 1 & seqio[30] & psio[30] & - & - & I2C1\_SDA & DMA & rsvd. & rsvd. \\
+    ADCIO[15] & - & out 0 & out 1 & seqio[31] & psio[31] & - & UART3\_TX & I2C1\_SCL & DMA & rsvd. & rsvd. \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\end{landscape}
+  
+\begin{table}[h] \label{tab_peripheral_input_source}
+\centering
+\caption{Input mapping for UART, SPI, and I2C peripherals. The mapping table is identical for all inputs.}
+  \begin{tabular}{|p{2cm}||p{2.5cm}|}
+    \hline
+    Source ID & Pin \\
+    \hline
+    0 & 0  \\
+    1 & 1 \\
+    2 & \\
+    3 &  \\
+    16-31 & DACIO[0-15] \\
+    32-47 & ADCIO[0-15] \\
+    48-55 & PMOD0[0-7] \\
+    56-63 & PMOD1[0-7] \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[h] \label{tab_gpio_input_source}
+\centering
+\caption{Input mapping for sequencer and PS GPIO peripherals. These each have 32 I/O signals indexed by an integer $k$.}
+  \begin{tabular}{|p{2cm}||p{3cm}|}
+    \hline
+    Source ID & Pin \\
+    \hline
+    0 & 0  \\
+    1 & 1 \\
+    2 & rsvd.\\
+    3 & rsvd. \\
+    4 & DACIO[k \% 16] \\
+    5 & ADCIO[k \% 16] \\
+    6 & PMOD0[k \% 8] \\
+    7 & PMOD1[k \% 8] \\
+    \hline
+  \end{tabular}
+\end{table}
+
+
+\subsection{External memory}
+
+\section{Processing subsystem (PS)}
 
 \subsection{Interaction with the FPGA}

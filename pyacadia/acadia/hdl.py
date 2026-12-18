@@ -2,7 +2,7 @@ __all__ = ["HDLModule", "BusDevice", "BusDataport", "BusDecoder", "BusDatamoverC
 
 import os
 
-from .compiler import Symbol
+from .symbolics import Symbol
 from .utils import next_highest_power_of_2
 
 # TCL utility functions

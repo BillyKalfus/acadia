@@ -1,3 +1,7 @@
+"""
+Low-level functions for interacting with hardware resources.
+"""
+
 __all__ = ["RFClk", "PSGPIO", "ZDMA", "AXISSwitch", "get_gpio_base", "IDT_8A34001"]
 
 import re

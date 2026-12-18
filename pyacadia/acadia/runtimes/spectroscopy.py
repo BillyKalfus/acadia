@@ -32,7 +32,7 @@ class SpectroscopyRuntime(Runtime):
         
     def main(self):       
         import numpy as np 
-        from acadia import Acadia, DataManager, WaveformMemory
+        from acadia import Acadia, DataManager, WaveformMemory, DMASynchronizer
         
         acadia = Acadia()
         stimulus_channel = acadia.channel(self.stimulus["channel"])
@@ -85,7 +85,7 @@ class SpectroscopyRuntime(Runtime):
             a.write_stream(stream_config, capture_waveform)
 
             # Create a synchronizer block to arrange cycle-accurate pulse scheduling
-            with a.channel_synchronizer():
+            with DMASynchronizer():
                 # Play the stimulus out of the DAC
                 a.schedule_dac_waveform(stimulus_waveform)
                 a.schedule_adc_stream(stream_config, length=self.capture["length"])
@@ -294,7 +294,7 @@ def run(plot=True):
         from IPython.core.getipython import get_ipython
         get_ipython().run_line_magic("matplotlib", "widget")
 
-    rt.deploy("10.66.138.216", log_debug=True)    
+    rt.deploy("10.66.128.70", runtime_module="acadia", log_debug=True)    
     rt.display()
     
     return rt

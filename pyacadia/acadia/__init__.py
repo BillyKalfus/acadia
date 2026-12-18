@@ -1,8 +1,9 @@
 from acadia.rfdc import Channel
 import acadia.rfdc as rfdc
-from .compiler import Operation, Symbol
+from .symbolics import Operation, Symbol
+from .compiler import DMASynchronizer, RFDCSynchronizer, Compiler
 from .data import DataManager
-from .peripherals import RFClk, PSGPIO, ZDMA, AXISSwitch, ZCU216Sensors
+from .hardware import RFClk, PSGPIO, ZDMA, AXISSwitch, ZCU216Sensors
 from .processing import DynamicLine, DynamicErrorbar
 from .runtime import Runtime
 from .system import Acadia
@@ -14,11 +15,12 @@ from .runtimes import __all__ as runtimes_all
 
 __all__ = ["Channel",
            "Operation", "Symbol",
+           "DMASynchronizer", "RFDCSynchronizer", "Compiler",
            "DataManager",
            "rfdc",
            "RFClk", "PSGPIO", "ZDMA", "AXISSwitch", "ZCU216Sensors",
            "DynamicLine", "DynamicErrorbar",
            "Runtime",
            "Firmware",
-           "Acadia",
+           "Acadia", "HardwarePlatform",
            "WaveformMemory"] + runtimes_all

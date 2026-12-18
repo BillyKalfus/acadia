@@ -6,7 +6,7 @@ import logging
 import numpy as np
 
 from acadia.rfdc import Channel
-from .compiler import Symbol, Operation
+from .symbolics import Symbol, Operation
 from .sample_arithmetic import sample_to_complex
 from .sample_arithmetic import complex_to_sample
 

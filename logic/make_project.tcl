@@ -871,8 +871,15 @@ proc create_acadia_bd { parentCell mainTclDir } {
   create_bd_port -dir IO -from 7 -to 0 PMOD0
   create_bd_port -dir IO -from 7 -to 0 PMOD1
 
+  # Create top-level resources
   create_bd_cell -type module -reference acadia_pinmux acadia_pinmux_inst
   create_bd_cell -type module -reference acadia_clocking acadia_clocking_inst
+  create_bd_cell -type ip -vlnv xilinx.com:ip:axi_uart16550:2.0 axi_uart0
+  create_bd_cell -type ip -vlnv xilinx.com:ip:axi_uart16550:2.0 axi_uart1
+  create_bd_cell -type ip -vlnv xilinx.com:ip:axi_uart16550:2.0 axi_uart2
+  create_bd_cell -type ip -vlnv xilinx.com:ip:axi_uart16550:2.0 axi_uart3
+  create_bd_cell -type ip -vlnv xilinx.com:ip:axi_iic:2.1 axi_i2c0
+  create_bd_cell -type ip -vlnv xilinx.com:ip:axi_iic:2.1 axi_i2c1
 
   # Create hierarchical cells
   create_hier_cell_main [current_bd_instance .] main
@@ -881,7 +888,7 @@ proc create_acadia_bd { parentCell mainTclDir } {
   # Create an interconnect and protocol converter for the top-level AXI slave modules
   create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect:2.1 top_interconnect
   create_bd_cell -type ip -vlnv xilinx.com:ip:axi_protocol_converter:2.1 top_interconnect_protocol_converter
-  set_property -dict [ list CONFIG.NUM_MI {3} ] [get_bd_cells top_interconnect]
+  set_property -dict [ list CONFIG.NUM_MI {9} ] [get_bd_cells top_interconnect]
 
   # Create a reset controller for things on the PS clock
   create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 proc_sys_reset_PS_AXI_clk
@@ -1633,9 +1640,11 @@ proc create_acadia_bd { parentCell mainTclDir } {
     CONFIG.PSU__USE__S_AXI_GP3 {1} \
     CONFIG.SUBPRESET1 {Custom} \
     CONFIG.PSU__SPI0__GRP_SS1__ENABLE {1} \
+    CONFIG.PSU__SPI0__GRP_SS2__ENABLE {1} \
     CONFIG.PSU__SPI0__PERIPHERAL__ENABLE {1} \
     CONFIG.PSU__SPI0__PERIPHERAL__IO {EMIO} \
     CONFIG.PSU__SPI1__GRP_SS1__ENABLE {1} \
+    CONFIG.PSU__SPI1__GRP_SS2__ENABLE {1} \
     CONFIG.PSU__SPI1__PERIPHERAL__ENABLE {1} \
     CONFIG.PSU__SPI1__PERIPHERAL__IO {EMIO} \
   ] $ps
@@ -1648,6 +1657,25 @@ proc create_acadia_bd { parentCell mainTclDir } {
 
   connect_bd_net [get_bd_pins acadia_clocking_inst/s_axi_aclk] [get_bd_pins ps/pl_clk0]
   connect_bd_net [get_bd_pins acadia_clocking_inst/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
+  connect_bd_net [get_bd_pins axi_uart0/s_axi_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins axi_uart0/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
+  connect_bd_net [get_bd_pins axi_uart1/s_axi_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins axi_uart1/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
+  connect_bd_net [get_bd_pins axi_uart2/s_axi_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins axi_uart2/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
+  connect_bd_net [get_bd_pins axi_uart3/s_axi_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins axi_uart3/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
+  connect_bd_net [get_bd_pins axi_i2c0/s_axi_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins axi_i2c0/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
+  connect_bd_net [get_bd_pins axi_i2c1/s_axi_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins axi_i2c1/s_axi_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
+
 
   # CLK104
   connect_bd_intf_net [get_bd_intf_ports CLK104_PL_CLK] [get_bd_intf_pins acadia_clocking_inst/CLK104_PL_CLK]
@@ -1740,17 +1768,36 @@ proc create_acadia_bd { parentCell mainTclDir } {
   connect_bd_intf_net [get_bd_intf_pins top_interconnect/M00_AXI] [get_bd_intf_pins acadia_gty_controller_inst/s_axi]
   connect_bd_intf_net [get_bd_intf_pins top_interconnect/M01_AXI] [get_bd_intf_pins acadia_pinmux_inst/s_axi]
   connect_bd_intf_net [get_bd_intf_pins top_interconnect/M02_AXI] [get_bd_intf_pins acadia_clocking_inst/s_axi]
+  connect_bd_intf_net [get_bd_intf_pins top_interconnect/M03_AXI] [get_bd_intf_pins axi_uart0/s_axi]
+  connect_bd_intf_net [get_bd_intf_pins top_interconnect/M04_AXI] [get_bd_intf_pins axi_uart1/s_axi]
+  connect_bd_intf_net [get_bd_intf_pins top_interconnect/M05_AXI] [get_bd_intf_pins axi_uart2/s_axi]
+  connect_bd_intf_net [get_bd_intf_pins top_interconnect/M06_AXI] [get_bd_intf_pins axi_uart3/s_axi]
+  connect_bd_intf_net [get_bd_intf_pins top_interconnect/M07_AXI] [get_bd_intf_pins axi_i2c0/s_axi]
+  connect_bd_intf_net [get_bd_intf_pins top_interconnect/M08_AXI] [get_bd_intf_pins axi_i2c1/s_axi]
 
   connect_bd_net [get_bd_pins top_interconnect/aclk] [get_bd_pins ps/pl_clk0]
   connect_bd_net [get_bd_pins top_interconnect/s00_aclk] [get_bd_pins ps/pl_clk0]
   connect_bd_net [get_bd_pins top_interconnect/m00_aclk] [get_bd_pins ps/pl_clk0]
   connect_bd_net [get_bd_pins top_interconnect/m01_aclk] [get_bd_pins ps/pl_clk0]
   connect_bd_net [get_bd_pins top_interconnect/m02_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins top_interconnect/m03_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins top_interconnect/m04_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins top_interconnect/m05_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins top_interconnect/m06_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins top_interconnect/m07_aclk] [get_bd_pins ps/pl_clk0]
+  connect_bd_net [get_bd_pins top_interconnect/m08_aclk] [get_bd_pins ps/pl_clk0]
   connect_bd_net [get_bd_pins top_interconnect/aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
   connect_bd_net [get_bd_pins top_interconnect/s00_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
   connect_bd_net [get_bd_pins top_interconnect/m00_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
   connect_bd_net [get_bd_pins top_interconnect/m01_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
   connect_bd_net [get_bd_pins top_interconnect/m02_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+  connect_bd_net [get_bd_pins top_interconnect/m03_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+  connect_bd_net [get_bd_pins top_interconnect/m04_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+  connect_bd_net [get_bd_pins top_interconnect/m05_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+  connect_bd_net [get_bd_pins top_interconnect/m06_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+  connect_bd_net [get_bd_pins top_interconnect/m07_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+  connect_bd_net [get_bd_pins top_interconnect/m08_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/interconnect_aresetn]
+
 
   # RFDC
   connect_bd_intf_net [get_bd_intf_ports rfdc_sysref] [get_bd_intf_pins main/rfdc_sysref]
@@ -1793,6 +1840,12 @@ proc create_acadia_bd { parentCell mainTclDir } {
   connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/ps_spi0] [get_bd_intf_pins ps/SPI_0]
   connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/ps_spi1] [get_bd_intf_pins ps/SPI_1]
   connect_bd_net [get_bd_pins acadia_pinmux_inst/dma_flags] [get_bd_pins main/dma_flags]
+  connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/uart0] [get_bd_intf_pins axi_uart0/UART]
+  connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/uart1] [get_bd_intf_pins axi_uart1/UART]
+  connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/uart2] [get_bd_intf_pins axi_uart2/UART]
+  connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/uart3] [get_bd_intf_pins axi_uart3/UART]
+  connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/i2c0] [get_bd_intf_pins axi_i2c0/IIC]
+  connect_bd_intf_net [get_bd_intf_pins acadia_pinmux_inst/i2c1] [get_bd_intf_pins axi_i2c1/IIC]
 
   # Other pinmux slaves
   connect_bd_net [get_bd_pins acadia_pinmux_inst/ADCIO] [get_bd_ports ADCIO] 
@@ -1822,10 +1875,17 @@ proc create_acadia_bd { parentCell mainTclDir } {
   connect_bd_net [get_bd_pins main/PS_AXI_clk_peripheral_aresetn] [get_bd_pins proc_sys_reset_PS_AXI_clk/peripheral_aresetn]
 
   # Assign AXI addresses for top interconnect slaves
-  assign_bd_address -force -offset 0x80000000 -range 1K -target_address_space /ps/Data [get_bd_addr_segs acadia_clocking_inst/s_axi/reg0]
-  assign_bd_address -force -offset 0x80000400 -range 1K -target_address_space /ps/Data [get_bd_addr_segs acadia_pinmux_inst/s_axi/reg0]
-  assign_bd_address -force -offset 0x80000800 -range 1K -target_address_space /ps/Data [get_bd_addr_segs acadia_gty_controller_inst/s_axi/reg0]
-  
+  assign_bd_address -force -offset 0x80010000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs acadia_clocking_inst/s_axi/reg0]
+  assign_bd_address -force -offset 0x80020000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs acadia_pinmux_inst/s_axi/reg0]
+  assign_bd_address -force -offset 0x80030000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs acadia_gty_controller_inst/s_axi/reg0]
+  assign_bd_address -force -offset 0x80040000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs axi_uart0/S_AXI/Reg]
+  assign_bd_address -force -offset 0x80050000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs axi_uart1/S_AXI/Reg]
+  assign_bd_address -force -offset 0x80060000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs axi_uart2/S_AXI/Reg]
+  assign_bd_address -force -offset 0x80070000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs axi_uart3/S_AXI/Reg]
+  assign_bd_address -force -offset 0x80080000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs axi_i2c0/S_AXI/Reg]
+  assign_bd_address -force -offset 0x80090000 -range 64K -target_address_space /ps/Data [get_bd_addr_segs axi_i2c1/S_AXI/Reg]
+
+
   # Create the main logic before we make the wrapper
   source [file normalize "${mainTclDir}/main.tcl" ]
 

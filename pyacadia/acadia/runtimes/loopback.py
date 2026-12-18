@@ -15,7 +15,7 @@ class LoopbackRuntime(Runtime):
     figsize: tuple[int] = (4,3)
         
     def main(self):     
-        from acadia import Acadia, DataManager
+        from acadia import Acadia, DataManager, DMASynchronizer
         
         # Create an acadia object and grab a couple of its channels
         acadia = Acadia()
@@ -44,7 +44,7 @@ class LoopbackRuntime(Runtime):
             # Commanding the DataMover first prevents this from happening entirely.
             a.write_stream(stream_config, capture_waveform)
 
-            with a.channel_synchronizer():
+            with DMASynchronizer():
                 a.schedule_dac_waveform(stimulus_waveform, stretch_length=1e-6)
                 a.schedule_adc_stream(stream_config, self.capture["length"])
 
@@ -138,14 +138,14 @@ def run(plot=True):
         "channel": "DAC4",
 
         "datapath": {
-            "vop": 4000,
+            "vop": 10000,
             "mix_reconstruction": True,
             "nco_frequency": 4.5e9
         },
 
         "length": 1e-6,
         
-        "waveform_scale": 0.2
+        "waveform_scale": 0.9
     }
 
     capture: dict = {
@@ -164,7 +164,7 @@ def run(plot=True):
         get_ipython().run_line_magic("matplotlib", "widget")
 
     rt = LoopbackRuntime(stimulus, capture, plot=plot, iterations=100000)
-    rt.deploy("10.66.138.216", log_debug=True)    
+    rt.deploy("10.66.128.70", runtime_module="acadia", log_debug=True)    
     rt.display()
 
     return rt
